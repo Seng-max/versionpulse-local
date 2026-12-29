@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VersionPulse · 应用性能对照</title><link rel="stylesheet" href="/ui.css"><link rel="icon" href="data:,"><script defer src="/ui.js"></script>
+</head><body>
+<header><div class="wrap row"><strong class="brand"><svg width="35" height="32" viewBox="0 0 35 32"><rect width="35" height="32" rx="10" fill="#5fe6c3"/><path d="M5 17H10L14 8L20 24L24 13L26 17H30" fill="none" stroke="#0d2636" stroke-width="2.4" stroke-linejoin="round"/></svg>VersionPulse</strong>
+<div class="bar"><span class="local">仅本机 · v0.1.0</span><button id="help">使用说明</button><button id="quit">退出</button></div></div></header>
+<main class="wrap">
+<section class="row heading"><div><h1>应用版本对照</h1><p>只比较同一台电脑、相同任务与采样条件下的记录。</p></div>
+<button class="primary" id="record">＋　采集新样本</button></section>
+<div id="sampling" hidden><span id="timer"></span><button id="cancel">取消采样</button></div>
+<div class="row tools"><div class="tabs"><button id="live">本机记录</button><button id="demo">示例数据</button></div>
+<div class="bar"><button id="upload">导入 CSV</button><button id="export">导出 CSV</button><button id="report">生成报告</button></div></div>
+<input hidden id="csv" type="file" accept=".csv">
+<div id="error" role="alert" hidden></div>
+<section class="grid">
+<aside class="card"><div class="row"><h2>对照条件</h2><span id="source" class="chip"></span></div>
+<label>应用与任务<select id="group"></select></label>
+<div id="conditions"></div>
+<div class="versions"><label><span class="dot a"></span>基线 A<select id="a"></select></label>
+<label><span class="dot b"></span>对比 B<select id="b"></select></label></div>
+<p class="task-hint">耗时来自独立计时，不是采样窗口长度。点「样本明细」里的蓝色数字可修改，或点「补录」添加。示例只读。</p>
+</aside>
+<section id="output" aria-live="polite"></section>
+</section>
+<details class="card history" open><summary>样本明细 <small id="total"></small></summary>
+<div class="row history-tools"><p id="history-msg"></p><label><input type="checkbox" id="all"> 显示所有条件</label></div>
+<div class="scroll"><table><thead><tr><th>本地时间</th><th>应用 / 任务</th><th>版本</th><th>设备与条件</th><th>CPU</th><th>内存</th><th>任务耗时 · 手填</th><th></th></tr></thead><tbody id="data"></tbody></table></div></details>
+<footer>仅采集指定进程，不含子进程。现场记录与示例数据相互隔离。关闭工具请使用右上角「退出」。</footer>
+</main>
+<dialog id="capture"><div class="row"><h2>采集新样本</h2><button class="close">关闭</button></div>
+<p>先打开目标应用，选择窗口进程，或按 Ctrl + Shift + Esc，在任务管理器的「详细信息」页查看 PID。仅采集此进程，不含浏览器子进程等。</p>
+<div class="inline"><button id="apps">列出窗口进程</button><select id="picker" aria-label="可见进程" hidden></select></div>
+<label>进程 ID <span class="inline"><input id="pid" type="number" min="1" inputmode="numeric" placeholder="例如 1328"><button id="read">读取进程</button></span></label>
+<form id="sampleform" hidden>
+<div class="versions"><label>应用文件<input id="app" readonly></label><label>版本<input id="version" required maxlength="80" placeholder="填写版本号"></label></div>
+<label>固定任务标签（勿填私人数据）<input id="task" required maxlength="80" placeholder="例如：同一项目空闲 30 秒"></label>
+<div class="versions"><label>启动背景<select id="mode"><option>运行中</option><option>暖启动后</option><option>冷启动后</option></select></label>
+<label>供电<select id="power" required><option value="">请手动确认</option><option>接电</option><option>电池</option></select></label></div>
+<label>窗口时长<select id="seconds"><option value="5">5 秒</option><option value="15">15 秒</option><option value="30" selected>30 秒</option><option value="60">60 秒</option><option value="120">120 秒</option></select></label>
+<label>任务耗时（ms · 选填）<input id="task_ms" type="number" min="0.001" max="86400000" step="0.001" inputmode="decimal" placeholder="如 1250，或先留空"></label>
+<p>仅填独立测得的任务用时，可在「样本明细」补录。不自动测启动耗时。保持工作量、设置和供电一致，每版至少采样 5 次。</p>
+<button type="submit" id="start" class="primary">开始采样</button>
+</form><p id="capture-error" role="alert"></p></dialog>
+<dialog id="manual"><div class="row"><h2>如何获得可比样本</h2><button class="close">关闭</button></div>
+<h3>01　固定操作</h3><p>更新前先选一个主进程，使用固定的文件、参数和窗口。更新后用相同的任务标签、启动背景、时长和供电条件重复。每个版本至少采 5 次；尽量错开后台更新。</p>
+<h3>02　理解读数</h3><p>CPU 是目标进程消耗的 CPU 时间除以实际窗口和逻辑处理器数；内存是每秒一次工作集的中位数。圆点代表每次测量，色带表示中间 50% 的读数，竖线是中位数。变化均为 B 减 A。</p>
+<h3>03　手动补录任务耗时</h3><p>在「样本明细」点「补录」或蓝色耗时。用外部计时器或应用日志记录单次任务耗时，确保起止口径一致。1 秒 = 1000 ms。空值不计入统计，A、B 各至少 5 个有效值才描述差异。程序不自动计时启动过程。</p>
+<h3>04　复核判断</h3><p>中间区间不重叠只说明这批读数有差别，不是显著性检验。任务标签由你确认，驱动、插件、温度等变化仍会影响结果。程序只读取磁盘上的文件版本，刚升级请重启目标应用。</p>
+<h3>05　本地记录</h3><p>本机库位于 %LOCALAPPDATA%\VersionPulse（或启动时指定的目录）。连接标识只供本次本机使用。导入仅接收 UTF-8 CSV，使用导出列序、32 位小写十六进制 ID 与含时区的时间。相同 ID 同值跳过、异值整批拒绝。内置示例可导出作模板，DEMO 设备为保留项。</p>
+</dialog>
+<dialog id="timing"><div class="row"><h2>记录任务耗时</h2><button class="close">关闭</button></div>
+<p id="which"></p><form id="timing-form">
+<label>独立测得的用时（毫秒）<input id="edit_ms" type="number" step="0.001" min="0.001" max="86400000" placeholder="例如 1250（1.25 秒）" inputmode="decimal"></label>
+<p>这里不是采样窗口的时长，也不会自动测启动耗时。留空并保存即可清除该数值，不影响 CPU 和内存读数。</p>
+<p role="alert" id="timing-error"></p>
+<button type="submit" class="primary">保存耗时</button>
+</form></dialog>
+<dialog id="confirm"><h2 id="prompt"></h2><p id="detail"></p><div class="bar"><button class="close">取消</button><button id="ok" class="primary">确认</button></div></dialog>
+</body></html>
